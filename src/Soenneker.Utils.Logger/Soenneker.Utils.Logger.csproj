@@ -44,6 +44,6 @@
 
     <ItemGroup>
         <PackageReference Include="Serilog.Extensions.Logging" Version="11.0.1" />
-        <PackageReference Include="Soenneker.Extensions.Configuration.Logging" Version="11.0.272" />
+        <PackageReference Include="Soenneker.Extensions.Configuration.Logging" Version="11.0.273" />
     </ItemGroup>
 </Project>
