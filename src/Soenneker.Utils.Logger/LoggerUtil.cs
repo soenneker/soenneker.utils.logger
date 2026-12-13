@@ -15,12 +15,12 @@ namespace Soenneker.Utils.Logger;
 /// rely exclusively on dependency injection.
 /// </summary>
 /// <remarks>
-/// This utility exposes a single lazily-initialized <see cref="LoggingLevelSwitch"/>
+/// This utility exposes a single shared <see cref="LoggingLevelSwitch"/>
 /// and a cached <see cref="SerilogLoggerFactory"/> for creating
 /// <see cref="Microsoft.Extensions.Logging.ILogger"/> instances.
 ///
 /// <para>
-/// Initialization is performed exactly once using reference publication under a lock.
+/// The runtime initializes the level switch once. The factory is published under a lock.
 /// </para>
 ///
 /// <para>
@@ -32,7 +32,7 @@ public static class LoggerUtil
 {
     private static readonly Lock _initLock = new();
 
-    private static LoggingLevelSwitch? _loggingLevelSwitch;
+    private static readonly LoggingLevelSwitch _loggingLevelSwitch = new(LogEventLevel.Verbose);
     private static SerilogLoggerFactory? _factory;
 
     private static class TypedLoggerCache<T>
@@ -64,7 +64,6 @@ public static class LoggerUtil
             if (_factory is not null)
                 return;
 
-            _loggingLevelSwitch ??= new LoggingLevelSwitch(LogEventLevel.Verbose);
             Volatile.Write(ref _factory, new SerilogLoggerFactory(Log.Logger, dispose: false));
         }
     }
@@ -107,26 +106,7 @@ public static class LoggerUtil
     /// to dynamically adjust log levels at runtime.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static LoggingLevelSwitch GetSwitch()
-    {
-        LoggingLevelSwitch? sw = Volatile.Read(ref _loggingLevelSwitch);
-
-        if (sw is null)
-        {
-            lock (_initLock)
-            {
-                sw = _loggingLevelSwitch;
-
-                if (sw is null)
-                {
-                    sw = new LoggingLevelSwitch(LogEventLevel.Verbose);
-                    Volatile.Write(ref _loggingLevelSwitch, sw);
-                }
-            }
-        }
-
-        return sw;
-    }
+    public static LoggingLevelSwitch GetSwitch() => _loggingLevelSwitch;
 
     /// <summary>
     /// Resolves and applies the minimum log level from configuration.
