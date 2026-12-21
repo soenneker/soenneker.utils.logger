@@ -133,8 +133,9 @@ public static class LoggerUtil
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static LogEventLevel SetLogLevel(LogEventLevel logEventLevel)
     {
-        GetSwitch()
-            .MinimumLevel = logEventLevel;
+        if (_loggingLevelSwitch.MinimumLevel != logEventLevel)
+            _loggingLevelSwitch.MinimumLevel = logEventLevel;
+
         return logEventLevel;
     }
 }
